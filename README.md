@@ -80,8 +80,8 @@ El identificador de editor no es secreto (Google lo pone en cada página con anu
 
 | Estado | Qué publica el sitio | Cuándo usarlo |
 | --- | --- | --- |
-| `'disabled'` (hoy) | Nada de Google. Sin `ads.txt`. Sin aviso de cookies. | Mientras no tengas cuenta de AdSense. |
-| `'ready'` | `ads.txt` y la etiqueta `<meta name="google-adsense-account">` en todas las páginas. **Ningún anuncio, ningún script ni cookie de Google.** | Al pedir la revisión de Google. |
+| `'disabled'` | Nada de Google. Sin `ads.txt`. Sin aviso de cookies. | Mientras no tengas cuenta de AdSense. |
+| `'ready'` (hoy, desde el 2 dic. 2026) | `ads.txt` y la etiqueta `<meta name="google-adsense-account">` en todas las páginas. **Ningún anuncio, ningún script ni cookie de Google.** | Al pedir la revisión de Google. |
 | `'active'` | Lo anterior + anuncios en el blog, solo para quien acepta la publicidad en el aviso de cookies. | **Solo** cuando el panel de AdSense diga que el sitio está aprobado. |
 
 Nada en el código «aprueba» el sitio: eso lo decide Google y lo ves tú en el panel. El generador se detiene con un

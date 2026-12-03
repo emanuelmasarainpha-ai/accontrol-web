@@ -30,8 +30,8 @@ export const PAGE_SIZE = 9;
 
 // ─── Anuncios (Google AdSense) ───────────────────────────────────────────────
 // Interruptor general de la publicidad. Tres estados (paso a paso en README.md → «Google AdSense»):
-//   'disabled' → APAGADO. Ni código de Google, ni anuncios, ni ads.txt. (Estado actual.)
-//   'ready'    → PREPARADO para que Google revise el sitio: publica ads.txt y la etiqueta de verificación
+//   'disabled' → APAGADO. Ni código de Google, ni anuncios, ni ads.txt.
+//   'ready'    → (ESTADO ACTUAL) PREPARADO para que Google revise el sitio: publica ads.txt y la etiqueta de verificación
 //                <meta name="google-adsense-account">. Todavía NO carga anuncios ni cookies de publicidad.
 //   'active'   → ANUNCIOS. Ponlo SOLO cuando el panel de AdSense diga que el sitio está «Preparado/Aprobado».
 //                Este archivo no puede saber si Google te aprobó: eso lo confirmas tú en el panel.
@@ -49,8 +49,8 @@ export const PAGE_SIZE = 9;
 //                  (content/paginas/). Sin eso, el generador no deja pasar a 'active'.
 // Los anuncios solo se cargan después de que la persona acepta la publicidad en el aviso de cookies.
 export const ADS = {
-  status: 'disabled',
-  publisherId: '',
+  status: 'ready',
+  publisherId: 'pub-7774654699559960',
   autoAds: false,
   pages: { blog: true, home: false },
   legalReviewed: false,
