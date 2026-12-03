@@ -55,7 +55,7 @@ export const ADS = {
   pages: { blog: true, home: false },
   legalReviewed: false,
   slots: {
-    'blog-list': '',
+    'blog-list': '6522789008', // «Blog listado»
     'article-middle': '',
     'article-end': '',
   },
