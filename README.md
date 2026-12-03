@@ -97,7 +97,7 @@ No son asesoría legal: conviene que las revise un profesional.
 - Cambia `APP_URL` (línea 5 de `main.js`) por la dirección real de la app (hoy el botón «Abrir ACCONTROL» lleva a una dirección de ejemplo).
 - Cuando cambies `styles.css` o `main.js`, sube el número `?v=` en `index.html`. Cuando cambies `site.css` o `site.js`,
   sube `assetVersion` en `site.config.mjs` y el `?v=` de esos dos archivos en `index.html`.
-- Si usas un dominio propio, cámbialo en `SITE.url` (`site.config.mjs`) y en las etiquetas de `index.html` (canonical, Open Graph y JSON-LD).
+- El dominio oficial es **https://accontr0l.com** (`SITE.url` en `site.config.mjs` y las etiquetas de `index.html`: canonical, Open Graph y JSON-LD). La dirección vieja `accontrol-web.vercel.app` redirige sola al dominio (regla en `vercel.json`). Si algún día cambia el dominio, cambia esos tres sitios.
 
 ## Archivos
 

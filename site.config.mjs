@@ -3,8 +3,8 @@
 // (genera el blog, las páginas, sitemap.xml, robots.txt y, solo si lo configuras, ads.txt).
 
 export const SITE = {
-  // Dirección pública del sitio, SIN barra al final. Si un día usas un dominio propio, cámbiala aquí y vuelve a generar.
-  url: 'https://accontrol-web.vercel.app',
+  // Dirección pública del sitio, SIN barra al final (dominio propio desde dic. 2026). Si cambia, cámbiala aquí y vuelve a generar.
+  url: 'https://accontr0l.com',
   name: 'ACCONTROL',
   lang: 'es-DO',
   locale: 'es_DO',

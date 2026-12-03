@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Disallow: /blog/search-index.json
 
-Sitemap: https://accontrol-web.vercel.app/sitemap.xml
+Sitemap: https://accontr0l.com/sitemap.xml
