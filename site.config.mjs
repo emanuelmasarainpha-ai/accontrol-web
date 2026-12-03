@@ -45,15 +45,16 @@ export const PAGE_SIZE = 9;
 //                  home: false recomendado: la portada está llena de botones de instalar.
 //   slots:         el número de cada bloque de anuncio que crees en AdSense (Anuncios → Por bloque de anuncios →
 //                  Anuncio de display, adaptable). Vacío = ese lugar no lleva anuncio.
-//   legalReviewed: pon true solo después de revisar las secciones de anuncios de la privacidad y las cookies
-//                  (content/paginas/). Sin eso, el generador no deja pasar a 'active'.
+//   legalReviewed: la FECHA (AAAA-MM-DD) en que revisaste los bloques «ads:active» de content/paginas/privacidad.html
+//                  y cookies.html (el texto que se publica al activar los anuncios). Sin fecha, el generador no deja
+//                  pasar a 'active'. Esa fecha pasa a ser la «Última actualización» de esas páginas.
 // Los anuncios solo se cargan después de que la persona acepta la publicidad en el aviso de cookies.
 export const ADS = {
   status: 'disabled',
   publisherId: '',
   autoAds: false,
   pages: { blog: true, home: false },
-  legalReviewed: false,
+  legalReviewed: '',
   slots: {
     'blog-list': '',
     'article-middle': '',

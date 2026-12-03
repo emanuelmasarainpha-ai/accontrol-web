@@ -86,7 +86,7 @@ El identificador de editor no es secreto (Google lo pone en cada página con anu
 
 Nada en el código «aprueba» el sitio: eso lo decide Google y lo ves tú en el panel. El generador se detiene con un
 mensaje claro si el estado pide un identificador y falta o está mal escrito, o si pides `'active'` sin haber revisado
-los textos legales (`legalReviewed: true`).
+los textos legales (`legalReviewed`: la fecha de tu revisión).
 
 ### Dónde van los anuncios
 
@@ -132,7 +132,10 @@ los textos legales (`legalReviewed: true`).
    Anuncios → **Por bloque de anuncios** → *Anuncios de display* → tipo «Adaptable» → Crear. Crea tres (por ejemplo
    «Blog listado», «Artículo medio», «Artículo final») y copia el número `data-ad-slot` de cada uno en `slots`.
 7. **Cuando el panel diga que el sitio está aprobado** («Preparado»):
-   - Revisa las secciones de anuncios de `content/paginas/privacidad.html` y `cookies.html` y pon `legalReviewed: true`.
+   - Revisa los bloques `<!-- ads:active -->` de `content/paginas/privacidad.html` y `cookies.html` (el texto que
+     se publicará con los anuncios) y pon en `legalReviewed` la fecha de esa revisión, por ejemplo `'2027-01-15'`.
+     Esos textos dicen que en Europa, el Reino Unido y Suiza aparece el aviso de Google: **crea antes ese mensaje**
+     (Normativas europeas), o cambia el texto.
    - Pon `status: 'active'`. Si quieres anuncios automáticos, `autoAds: true` y enciéndelos en AdSense → Anuncios →
      Por sitio → `accontr0l.com` → «Anuncios automáticos». Recomendado ahí: quitar los anuncios **viñeta** (pantalla
      completa) y, en «Exclusiones de página», excluir `/contacto`, `/privacidad`, `/cookies` y `/terminos` (en esas
@@ -159,6 +162,10 @@ nunca con anuncios reales.
 probablemente cuente como comercial. Revisa las «Fair Use Guidelines» de Vercel antes de activar los anuncios.
 
 ## Páginas legales
+
+Lo que dicen de la publicidad está en bloques `<!-- ads:disabled,ready --> … <!-- /ads -->` y
+`<!-- ads:active --> … <!-- /ads -->`: el generador publica solo el que corresponde a `ADS.status`, así las páginas nunca
+dicen que hay anuncios cuando no los hay (ni al revés).
 
 `content/paginas/privacidad.html`, `cookies.html` y `terminos.html` describen lo que el sitio y la app hacen hoy.
 **Revísalas antes de publicar y cada vez que cambie algo** (activar el contacto, anuncios, analítica o cobros).

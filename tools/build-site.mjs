@@ -31,7 +31,7 @@ const ADS_STATE = (() => {
   if (!ADS_STATES.includes(state)) throw new Error(`site.config.mjs: ADS.status debe ser 'disabled', 'ready' o 'active' (está «${state}»).`);
   if (state === 'disabled') return state;
   if (!/^pub-\d{16}$/.test(PUBLISHER)) throw new Error(`site.config.mjs: ADS.status es '${state}' pero ADS.publisherId («${PUBLISHER}») no es válido. Debe ser «pub-» y 16 números, copiado de AdSense (Cuenta → Información de la cuenta).`);
-  if (state === 'active' && ADS.legalReviewed !== true) throw new Error("site.config.mjs: para pasar a 'active' revisa primero las secciones de anuncios de content/paginas/privacidad.html y cookies.html y pon ADS.legalReviewed en true.");
+  if (state === 'active' && !/^\d{4}-\d{2}-\d{2}$/.test(String(ADS.legalReviewed ?? ''))) throw new Error("site.config.mjs: para pasar a 'active' revisa primero los bloques «ads:active» de content/paginas/privacidad.html y cookies.html y pon en ADS.legalReviewed la fecha de esa revisión (AAAA-MM-DD).");
   for (const [name, id] of Object.entries(ADS.slots ?? {})) if (id && !/^\d{6,20}$/.test(String(id))) throw new Error(`site.config.mjs: el bloque de anuncio «${name}» debe ser solo números (está «${id}»).`);
   return state;
 })();
@@ -45,9 +45,26 @@ const adsAllowedOn = (kind) => adsActive() && ((kind === 'blog' && ADS.pages?.bl
 const adsenseMeta = () => (adsVerified() ? `<meta name="google-adsense-account" content="${AD_CLIENT}">` : '');
 const write = (rel, text) => { const file = join(ROOT, rel); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); };
 
+/** Bloques que dependen del estado de AdSense, para que las páginas legales digan siempre la verdad:
+ *    <!-- ads:disabled,ready --> texto de hoy (sin anuncios) <!-- /ads -->
+ *    <!-- ads:active --> texto con anuncios <!-- /ads -->
+ *  Solo queda el bloque del estado actual. Devuelve también si el archivo tenía alguno. */
+function resolveAdBlocks(file, text) {
+  let found = false;
+  const html = text.replace(/<!--\s*ads:([a-z,]+)\s*-->([\s\S]*?)<!--\s*\/ads\s*-->/g, (all, states, inner) => {
+    found = true;
+    const list = states.split(',');
+    for (const s of list) if (!ADS_STATES.includes(s)) throw new Error(`${file}: bloque «ads:${states}»: «${s}» no es un estado válido`);
+    return list.includes(ADS_STATE) ? inner : '';
+  });
+  if (/<!--\s*\/?ads[:\s]/.test(html)) throw new Error(`${file}: hay un bloque «ads:» mal abierto o mal cerrado`);
+  return { html, found };
+}
+
 /** Lee un archivo con encabezado «---  clave: valor  ---» y el cuerpo en HTML. */
 function readContent(file) {
-  const raw = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const resolved = resolveAdBlocks(file, readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
+  const raw = resolved.html;
   const match = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!match) throw new Error(`${file}: falta el encabezado --- ... ---`);
   const meta = {};
@@ -55,6 +72,8 @@ function readContent(file) {
     const m = line.match(/^([a-zA-Z]+):\s*(.*)$/);
     if (m) meta[m[1]] = m[2].trim();
   }
+  // Si el texto cambia con los anuncios activos, la «Última actualización» pasa a ser la fecha de tu revisión legal.
+  if (resolved.found && ADS_STATE === 'active' && meta.updated && ADS.legalReviewed > meta.updated) meta.updated = ADS.legalReviewed;
   return { meta, body: match[2].replace(/<!--[\s\S]*?-->/g, '').trim() };
 }
 

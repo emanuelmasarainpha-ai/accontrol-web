@@ -1,11 +1,14 @@
 ---
 title: Política de cookies
 path: /cookies
-description: Qué son las cookies, qué usa hoy el sitio de ACCONTROL (ninguna), qué cambiaría si se activan anuncios y cómo administrar tus preferencias.
+description: Qué son las cookies, cuáles usa el sitio de ACCONTROL y para qué, qué pasa con la publicidad de Google y cómo administrar tus preferencias.
 updated: 2026-11-21
 ---
 <!--
-  DOCUMENTO PARA REVISAR ANTES DE CADA PUBLICACIÓN. Si activas AdSense o analítica, actualiza las secciones 3 y 4 y la fecha.
+  DOCUMENTO PARA REVISAR ANTES DE CADA PUBLICACIÓN.
+  Los bloques «ads:disabled,ready» y «ads:active» se eligen solos según ADS.status (site.config.mjs):
+  hoy se publica el primero. Antes de pasar a 'active', revisa el bloque «ads:active» y pon la fecha en
+  ADS.legalReviewed (será la nueva «Última actualización»). No es asesoría legal.
 -->
 <p>Esta página explica qué son las cookies, cuáles usa este sitio y cómo puedes decidir sobre ellas.</p>
 
@@ -13,6 +16,7 @@ updated: 2026-11-21
 <p>Las cookies son pequeños archivos de texto que un sitio web guarda en tu navegador para recordar información, como si iniciaste sesión o tus preferencias. Hay tecnologías parecidas, como el almacenamiento local del navegador, que cumplen funciones similares. En esta política llamamos «cookies» a todas ellas.</p>
 <p>Según quién las instala, pueden ser <strong>propias</strong> (del sitio que visitas) o <strong>de terceros</strong> (de otro servicio, como una red de publicidad). Según su función, pueden ser <strong>esenciales</strong> (necesarias para que algo funcione), <strong>analíticas</strong> (para medir visitas) o <strong>publicitarias</strong> (para mostrar y medir anuncios).</p>
 
+<!-- ads:disabled,ready -->
 <h2>2. Lo que usa hoy este sitio</h2>
 <p><strong>Este sitio no instala cookies.</strong> Solo usa el almacenamiento local de tu navegador para una cosa:</p>
 <div class="table-wrap"><table>
@@ -33,13 +37,38 @@ updated: 2026-11-21
   <li>Más información en <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">«Cómo usa Google las cookies en la publicidad»</a>.</li>
 </ul>
 <p>Antes de activar anuncios actualizaremos esta política con el detalle de las cookies que se usen.</p>
+<!-- /ads -->
+<!-- ads:active -->
+<h2>2. Lo que usa este sitio</h2>
+<p>El sitio usa almacenamiento esencial propio y, <strong>solo si lo aceptas</strong>, cookies publicitarias de Google:</p>
+<div class="table-wrap"><table>
+  <caption>Cookies y almacenamiento del sitio</caption>
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Tipo</th><th scope="col">Para qué</th><th scope="col">Duración</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">accontrol.consent.v1</th><td>Esencial, propio (almacenamiento local)</td><td>Recordar tu elección sobre las cookies opcionales, para no preguntarte en cada visita.</td><td>Hasta que la cambies o borres los datos del navegador.</td></tr>
+    <tr><th scope="row">Cookies de Google AdSense (por ejemplo <code>__gads</code> y <code>__gpi</code>) y de los dominios de publicidad de Google</th><td>Publicitarias, de terceros (Google). <strong>Solo con tu permiso.</strong></td><td>Mostrar anuncios en el blog, limitar cuántas veces ves el mismo, medir su rendimiento, prevenir el fraude y, solo si aceptas los anuncios personalizados, elegirlos según tus intereses.</td><td>La fija Google; algunas duran varios meses. Detalle en <a href="https://policies.google.com/technologies/cookies" target="_blank" rel="noopener">la información de Google sobre sus cookies</a>.</td></tr>
+  </tbody>
+</table></div>
+<p>No usamos cookies analíticas.</p>
+
+<h2>3. Cookies publicitarias de Google AdSense</h2>
+<p>Algunos artículos del blog muestran anuncios de Google AdSense, siempre marcados con la palabra «Publicidad». Así funciona:</p>
+<ul>
+  <li><strong>Antes de que decidas, y si rechazas, no se carga nada de Google</strong>: ni anuncios ni cookies publicitarias. El sitio funciona igual.</li>
+  <li>En el aviso de cookies puedes elegir por separado <strong>Publicidad</strong> (mostrar y medir anuncios) y <strong>Anuncios personalizados</strong>. Si aceptas la publicidad pero no la personalización, pedimos a Google anuncios <strong>no personalizados</strong>, que se eligen según la página que lees y no según tu historial. Aun así, Google puede usar cookies para limitar repeticiones, medir y prevenir el fraude.</li>
+  <li>Usamos el «modo de consentimiento» de Google: todo empieza denegado y solo se concede lo que aceptas.</li>
+  <li>Si visitas el sitio desde el Espacio Económico Europeo, el Reino Unido o Suiza, además verás el aviso de consentimiento de Google, que guarda tu decisión en sus propias cookies.</li>
+  <li>Nunca hay anuncios en el contacto, estas páginas legales ni dentro de la app.</li>
+  <li>Más información en <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">«Cómo usa Google las cookies en la publicidad»</a>.</li>
+</ul>
+<!-- /ads -->
 
 <h2>4. Cookies analíticas</h2>
 <p>Hoy no usamos ninguna herramienta de analítica. Si un día la añadimos, también pasará por tu consentimiento y lo explicaremos aquí.</p>
 
 <h2>5. Cómo administrar tus preferencias</h2>
 <ul>
-  <li><strong>En este sitio:</strong> pulsa «Preferencias de cookies» al pie de cualquier página para ver tu elección y cambiarla cuando quieras.</li>
+  <li><strong>En este sitio:</strong> pulsa «Preferencias de cookies» al pie de cualquier página para ver tu elección y cambiarla cuando quieras.<!-- ads:active --> Si retiras el permiso, la página se recarga para que deje de cargarse lo de Google; las cookies que Google ya guardó puedes borrarlas desde tu navegador.<!-- /ads --></li>
   <li><strong>En tu navegador:</strong> puedes ver y borrar las cookies y los datos de los sitios desde la configuración de privacidad de tu navegador (Chrome, Edge, Firefox, Safari y otros). Si borras los datos de este sitio, te volveremos a preguntar cuando haya algo opcional que aceptar.</li>
   <li><strong>Anuncios de Google:</strong> puedes administrar la personalización en <a href="https://myadcenter.google.com" target="_blank" rel="noopener">el Centro de anuncios de Google</a>.</li>
 </ul>
