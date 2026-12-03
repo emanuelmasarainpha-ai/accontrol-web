@@ -1,7 +1,7 @@
 // ACCONTROL · revisión automática del sitio generado.
 //   node tools/build-site.mjs && node tools/check-site.mjs
 // Comprueba: enlaces internos (y sus #anclas), un solo h1 por página, títulos y descripciones únicos, canonical,
-// JSON-LD válido, imágenes con alt, sitemap coherente y que no haya código de anuncios mientras estén apagados.
+// JSON-LD válido, imágenes con alt, sitemap coherente y el código de AdSense según su estado (disabled/ready/active).
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11,6 +11,14 @@ const { SITE, ADS } = await import(pathToFileURL(join(ROOT, 'site.config.mjs')).
 const SKIP = new Set(['content', 'tools', '.git', '.impeccable', 'node_modules']);
 const problems = [];
 const fail = (where, what) => problems.push(`${where}: ${what}`);
+// Estado de AdSense, igual que en build-site.mjs: 'disabled', 'ready' o 'active'.
+const ADS_STATE = ADS.status ?? 'disabled';
+const PUBLISHER = String(ADS.publisherId ?? '').trim().replace(/^ca-/, '');
+const AD_PAGES = (url) => url === '/blog' || url.startsWith('/blog/'); // únicas páginas que pueden tener bloques de anuncio
+const siteConfig = (html) => {
+  const raw = (/<script type="application\/json" id="site-config">([\s\S]*?)<\/script>/.exec(html) || [])[1];
+  try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+};
 
 function htmlFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -69,7 +77,25 @@ for (const [url, html] of pages) {
     try { JSON.parse(m[1]); } catch { fail(url, 'JSON-LD inválido'); }
   }
   for (const m of html.matchAll(/<img\b[^>]*>/g)) if (!/\salt="/.test(m[0])) fail(url, `imagen sin alt: ${m[0].slice(0, 80)}`);
-  if (!(ADS.enabled && ADS.publisherId) && /adsbygoogle|googlesyndication/.test(html.replace(/<script src="[^"]*site\.js[^"]*"/, ''))) fail(url, 'tiene código de anuncios con los anuncios apagados');
+  // AdSense según el estado: nada de Google en 'disabled'; solo la etiqueta de verificación en 'ready';
+  // en 'active', bloques de anuncio solo en el blog y nunca en el contacto, las páginas legales ni el 404.
+  const cfg = siteConfig(html);
+  const adCode = /adsbygoogle|googlesyndication/.test(html);
+  const adUnit = /<ins class="adsbygoogle/.test(html);
+  const adMeta = (/<meta name="google-adsense-account" content="([^"]*)">/.exec(html) || [])[1];
+  if (!cfg) fail(url, 'sin bloque site-config válido');
+  if (ADS_STATE === 'disabled') {
+    if (adCode || adMeta || cfg?.ads) fail(url, 'tiene código de Google AdSense con ADS.status en disabled');
+  } else {
+    if (adMeta !== `ca-${PUBLISHER}`) fail(url, 'falta la etiqueta google-adsense-account con tu identificador');
+    if (ADS_STATE === 'ready' && (adCode || cfg?.ads)) fail(url, "tiene anuncios con ADS.status en 'ready' (solo debe verificarse)");
+    if (ADS_STATE === 'active') {
+      if (!AD_PAGES(url) && adUnit) fail(url, 'tiene un bloque de anuncio fuera del blog');
+      if (!AD_PAGES(url) && url !== '/' && cfg?.ads?.here) fail(url, 'permite cargar AdSense en una página que nunca debe llevarlo');
+      if (url === '/' && cfg?.ads?.here !== (ADS.pages?.home === true)) fail(url, 'la portada no respeta ADS.pages.home');
+      if (adUnit && (html.match(/<ins class="adsbygoogle/g) || []).length !== (html.match(/<p class="ad__label">Publicidad<\/p>/g) || []).length) fail(url, 'hay un anuncio sin la etiqueta «Publicidad»');
+    }
+  }
   // Enlaces internos
   for (const m of html.matchAll(/\shref="([^"]+)"/g)) {
     const href = m[1].replace(/&amp;/g, '&');
@@ -100,7 +126,10 @@ for (const [url, html] of pages) {
 const robots = readFileSync(join(ROOT, 'robots.txt'), 'utf8');
 if (!robots.includes(`Sitemap: ${SITE.url}/sitemap.xml`)) fail('robots.txt', 'no apunta al sitemap');
 if (/Disallow:\s*\/\s*$/m.test(robots)) fail('robots.txt', 'bloquea todo el sitio');
-if (!(ADS.enabled && ADS.publisherId) && existsSync(join(ROOT, 'ads.txt'))) fail('ads.txt', 'existe con los anuncios apagados');
+if (/Disallow:\s*\/ads\.txt/m.test(robots)) fail('robots.txt', 'bloquea ads.txt');
+const adsTxt = existsSync(join(ROOT, 'ads.txt')) ? readFileSync(join(ROOT, 'ads.txt'), 'utf8').trim() : null;
+if (ADS_STATE === 'disabled' && adsTxt !== null) fail('ads.txt', 'existe con ADS.status en disabled');
+if (ADS_STATE !== 'disabled' && adsTxt !== `google.com, ${PUBLISHER}, DIRECT, f08c47fec0942fa0`) fail('ads.txt', 'falta o no tiene la línea de Google con tu identificador');
 
 console.log(`${pages.size} páginas revisadas, ${listed.length} direcciones en el sitemap.`);
 if (problems.length) {

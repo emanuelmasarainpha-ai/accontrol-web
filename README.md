@@ -17,7 +17,7 @@ El repositorio está conectado a Vercel: cada cambio que se sube a la rama `main
 
 ```bash
 node tools/build-site.mjs   # vuelve a generar el blog, las páginas, sitemap.xml y robots.txt
-node tools/check-site.mjs   # revisa enlaces, títulos, h1, JSON-LD, sitemap y que no haya anuncios apagados
+node tools/check-site.mjs   # revisa enlaces, títulos, h1, JSON-LD, sitemap y el código de AdSense según su estado
 ```
 
 Las páginas generadas (`blog/`, `sobre-nosotros.html`, `contacto.html`, `privacidad.html`, `cookies.html`,
@@ -71,20 +71,92 @@ La política de privacidad ya menciona «un servicio especializado en recibir fo
 
 ## Google AdSense
 
-Hoy **no hay anuncios** ni código de Google en el sitio. Todo está preparado para activarlos cuando Google te apruebe:
+Todo se controla en **un solo lugar**: `ADS` en `site.config.mjs`. Después de cualquier cambio:
+`node tools/build-site.mjs`, `node tools/check-site.mjs`, revisar y subir. **No hay variables de entorno en Vercel**:
+Vercel publica los archivos tal cual (no compila nada), así que una variable puesta allí no llegaría a las páginas.
+El identificador de editor no es secreto (Google lo pone en cada página con anuncios), por eso va en este archivo.
 
-- `site.config.mjs` → `ADS`: `enabled`, `publisherId` (`pub-` y 16 números) y el número de cada bloque de anuncio.
-- Con `enabled: false` o sin `publisherId`, las páginas no llevan nada de anuncios y **no se crea `ads.txt`**.
-- Los anuncios solo van en el blog: listado (`blog-list`), a mitad de los artículos largos (`article-middle`) y al
-  final de cada artículo (`article-end`). Nunca en la portada, el contacto ni las páginas legales.
-- Solo se cargan después de que la persona los acepta en el aviso de cookies (`site.js`), con Google Consent Mode v2.
-  Si los rechaza, el sitio no carga nada de Google.
-- Al activarlos, `node tools/build-site.mjs` crea `ads.txt` con la línea
-  `google.com, pub-TU-NÚMERO, DIRECT, f08c47fec0942fa0`.
+### Los tres estados (`ADS.status`)
 
-**Antes de activar anuncios:** actualiza `content/paginas/privacidad.html` y `content/paginas/cookies.html` (y su fecha).
-Si tendrás visitantes de Europa, el Reino Unido o Suiza, Google exige un aviso de consentimiento certificado: activa el
-mensaje de «Privacidad y mensajes» de AdSense para esas regiones.
+| Estado | Qué publica el sitio | Cuándo usarlo |
+| --- | --- | --- |
+| `'disabled'` (hoy) | Nada de Google. Sin `ads.txt`. Sin aviso de cookies. | Mientras no tengas cuenta de AdSense. |
+| `'ready'` | `ads.txt` y la etiqueta `<meta name="google-adsense-account">` en todas las páginas. **Ningún anuncio, ningún script ni cookie de Google.** | Al pedir la revisión de Google. |
+| `'active'` | Lo anterior + anuncios en el blog, solo para quien acepta la publicidad en el aviso de cookies. | **Solo** cuando el panel de AdSense diga que el sitio está aprobado. |
+
+Nada en el código «aprueba» el sitio: eso lo decide Google y lo ves tú en el panel. El generador se detiene con un
+mensaje claro si el estado pide un identificador y falta o está mal escrito, o si pides `'active'` sin haber revisado
+los textos legales (`legalReviewed: true`).
+
+### Dónde van los anuncios
+
+- **Bloques propios** (`slots`), solo en el blog:
+  - `blog-list`: en el listado del blog, entre «Destacados» y «Recientes».
+  - `article-middle`: a mitad de los artículos con 4 o más secciones, antes de un título (nunca dentro de una lista o tabla).
+  - `article-end`: al terminar el artículo, antes de «Artículos relacionados». El recuadro «Conocer ACCONTROL» va
+    después, para que ningún anuncio quede pegado a un botón de instalar.
+- Cada bloque lleva una línea y la etiqueta **«Publicidad»**, con margen amplio. Su alto queda reservado desde que
+  aparece (sin saltos del texto) y, si Google no tiene anuncio para ese hueco, desaparece.
+- **Nunca** hay anuncios en la portada (salvo que pongas `pages.home: true`), el contacto, las páginas legales, el 404
+  ni, por supuesto, dentro de la app de ACCONTROL. El revisor (`check-site.mjs`) falla si encuentra uno.
+- **Anuncios automáticos** (`autoAds: true`): las páginas permitidas cargan AdSense aunque no tengan bloques propios.
+  Dónde y cuántos los decide Google; se encienden y se ajustan en el panel (ver abajo). Aunque haya automáticos y
+  bloques propios en la misma página, se carga **un solo** script de Google.
+
+### Consentimiento (aviso de cookies)
+
+- En `'active'` aparece el aviso con **Rechazar**, **Configurar** y **Aceptar**. «Configurar» tiene dos casillas:
+  *Publicidad* y *Anuncios personalizados* (esta solo se puede marcar si la otra lo está).
+- Antes de decidir, o si rechaza: **no se carga nada de Google**. Si acepta la publicidad pero no la personalización,
+  se piden anuncios **no personalizados**. Google Consent Mode v2 empieza todo en «denegado» y solo concede lo aceptado.
+- Se puede cambiar en cualquier momento con «Preferencias de cookies» (pie de cada página). Si retira el permiso, la
+  página se recarga para que el script de Google deje de estar.
+- **Europa (EEE), Reino Unido y Suiza:** Google exige ahí un aviso de consentimiento **certificado por Google**. El
+  aviso propio del sitio **no está certificado**. Por eso, antes de pasar a `'active'`, crea el mensaje de Google
+  (gratis) en AdSense → **Privacidad y mensajes** → **Normativas europeas** → Crear mensaje → Publicar. Ese mensaje
+  solo lo ven los visitantes de esas regiones y aparece cuando se carga AdSense, es decir, después de que aceptan el
+  aviso propio (verán los dos). Si no lo creas, Google mostrará allí pocos anuncios o ninguno.
+  Opcional: el mensaje de **Normativas de los estados de EE. UU.** en la misma sección.
+
+### Paso a paso: de hoy a tener anuncios
+
+1. **Crear la cuenta** en https://adsense.google.com con el correo de ACCONTROL y añadir el sitio `accontr0l.com`.
+2. **Copiar tu identificador**: AdSense → Cuenta → Información de la cuenta → «ID de editor» (`pub-` y 16 números).
+3. En `site.config.mjs` pon `status: 'ready'` y `publisherId: 'pub-…'` (el tuyo, sin inventar). Genera, revisa y sube.
+4. **Comprobar** (2 o 3 minutos después de subir):
+   - Abre https://accontr0l.com/ads.txt → debe mostrar `google.com, pub-…, DIRECT, f08c47fec0942fa0`.
+   - En cualquier página: clic derecho → «Ver código fuente» → busca `google-adsense-account`.
+5. En AdSense → Sitios → `accontr0l.com` → **Verificar**: elige el método **«Fragmento de ads.txt»** o **«Metaetiqueta»**
+   (las dos ya están publicadas) y pulsa **Solicitar revisión**. La revisión puede tardar días o semanas.
+6. Mientras tanto, crea el mensaje de **Normativas europeas** (ver arriba) y los **bloques de anuncio**: AdSense →
+   Anuncios → **Por bloque de anuncios** → *Anuncios de display* → tipo «Adaptable» → Crear. Crea tres (por ejemplo
+   «Blog listado», «Artículo medio», «Artículo final») y copia el número `data-ad-slot` de cada uno en `slots`.
+7. **Cuando el panel diga que el sitio está aprobado** («Preparado»):
+   - Revisa las secciones de anuncios de `content/paginas/privacidad.html` y `cookies.html` y pon `legalReviewed: true`.
+   - Pon `status: 'active'`. Si quieres anuncios automáticos, `autoAds: true` y enciéndelos en AdSense → Anuncios →
+     Por sitio → `accontr0l.com` → «Anuncios automáticos». Recomendado ahí: quitar los anuncios **viñeta** (pantalla
+     completa) y, en «Exclusiones de página», excluir `/contacto`, `/privacidad`, `/cookies` y `/terminos` (en esas
+     el sitio ya no carga AdSense; es una segunda protección).
+   - Genera, revisa y sube.
+8. **Comprobar** en https://accontr0l.com/blog/fondo-emergencia (en una ventana de incógnito):
+   - Aparece el aviso de cookies. Pulsa «Rechazar»: no debe haber anuncios.
+   - Abre «Preferencias de cookies», marca todo y guarda: aparecen los espacios con «Publicidad». Los anuncios
+     pueden tardar en llenarse los primeros días.
+   - En el navegador: F12 → Consola. No debe haber errores en rojo del sitio (los avisos de Google son suyos).
+   - En F12 → Red, filtra por `adsbygoogle`: debe salir **una sola vez** por página.
+   - En las páginas de privacidad, cookies, términos y contacto no debe aparecer `adsbygoogle`.
+
+Para apagar todo en cualquier momento: `status: 'disabled'`, generar y subir (desaparecen el código y `ads.txt`).
+
+### Reglas que no se tocan (políticas de Google)
+
+Nunca hacer clic en tus propios anuncios ni pedir a otros que lo hagan, no poner textos como «apóyanos haciendo clic»,
+no colocar anuncios junto a botones o en sitios donde se confundan con el menú, no recargar anuncios a la fuerza ni
+mostrar anuncios falsos o de prueba en el sitio publicado. Las pruebas del código se hacen con un simulador local,
+nunca con anuncios reales.
+
+**Ojo con Vercel:** el plan gratuito (Hobby) es para uso personal **no comercial**; un sitio con anuncios
+probablemente cuente como comercial. Revisa las «Fair Use Guidelines» de Vercel antes de activar los anuncios.
 
 ## Páginas legales
 
@@ -104,6 +176,7 @@ No son asesoría legal: conviene que las revise un profesional.
 - `index.html`, `styles.css`, `main.js`: la portada.
 - `intro.js`: la intro animada del logo en la portada. Sale cada vez que se abre o recarga la portada, salvo al entrar con un enlace a otra sección (`#resumen`, la parte de arriba, sí la muestra); se salta con un toque, una tecla o la rueda del ratón. Con «reducir movimiento» activado en el equipo, solo aparece y se desvanece.
 - `site.css`, `site.js`: blog, páginas nuevas, aviso de cookies y anuncios (también los usa la portada para el pie y el aviso).
+- `ads.txt`: lo crea el generador **solo** con AdSense en 'ready' o 'active' (nunca a mano).
 - `site.config.mjs`: dirección del sitio, categorías, anuncios, contacto (no se publica).
 - `content/blog/`, `content/paginas/`: el texto de los artículos y las páginas (no se publica).
 - `tools/build-site.mjs`: genera las páginas; `tools/check-site.mjs`: las revisa; `tools/serve.mjs`: servidor local.

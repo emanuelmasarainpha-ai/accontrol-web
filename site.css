@@ -176,11 +176,16 @@
 .contact__status.is-ok { color: var(--pos); }
 .contact__status.is-error { color: var(--company); }
 
-/* ── Espacio de anuncio (solo existe si AdSense está activado y aprobado; ver site.config.mjs) ── */
-.ad { margin: 40px auto; max-width: 760px; padding-top: 8px; border-top: 1px solid var(--rule); }
+/* ── Espacio de anuncio (solo existe con AdSense en 'active'; ver site.config.mjs) ──
+   Separado del contenido por una línea y la etiqueta «Publicidad», con margen amplio para que no quede pegado a
+   botones ni enlaces. El alto queda reservado desde que aparece (sin saltos del texto). Si Google no tiene anuncio
+   para ese hueco («unfilled»), el espacio desaparece en vez de quedar vacío. */
+.ad { margin: 56px auto; max-width: 760px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.ad[hidden], .ad:has(ins[data-ad-status="unfilled"]) { display: none; }
 .ad__label { font: 700 .6875rem/1 var(--cond); letter-spacing: .16em; text-transform: uppercase; color: var(--faint); margin-bottom: 10px; }
 .ad__unit { display: block; min-height: 280px; }
-.prose .ad { margin: 2.2em 0; }
+@media (min-width: 834px) { .ad__unit { min-height: 250px; } }
+.prose .ad { margin: 2.6em 0; }
 
 /* ── Pie: cuatro columnas (Producto, Espacios, Ayuda y Recursos) y enlaces legales (también en la portada) ── */
 .foot__cols { grid-template-columns: repeat(4, 1fr); }

@@ -2,7 +2,7 @@
 //   node tools/build-site.mjs
 // Lee:   site.config.mjs, content/blog/*.html (artículos) y content/paginas/*.html (páginas).
 // Escribe: blog/ (listado, categorías, artículos, buscador), sobre-nosotros.html, contacto.html, privacidad.html,
-//          cookies.html, terminos.html, 404.html, sitemap.xml, robots.txt y, solo si AdSense está configurado, ads.txt.
+//          cookies.html, terminos.html, 404.html, sitemap.xml, robots.txt y, solo con AdSense en 'ready' o 'active', ads.txt.
 // También actualiza el bloque de configuración de index.html (entre las marcas site-config) sin tocar nada más.
 // Sin dependencias: solo Node.
 
@@ -20,7 +20,29 @@ const slugify = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 const stripTags = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const longDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} de ${MONTHS[m - 1]} de ${y}`; };
-const adsReady = () => ADS.enabled === true && /^pub-\d{10,20}$/.test(ADS.publisherId ?? '');
+
+// ─── Estado de AdSense: 'disabled' (apagado), 'ready' (preparado para la revisión) o 'active' (anuncios) ───
+// Se comprueba al generar: si el estado pide un identificador y no hay uno válido, el generador se detiene con un aviso
+// claro en vez de publicar algo a medias. Nada aquí «aprueba» el sitio: eso solo lo decide Google en el panel de AdSense.
+const ADS_STATES = ['disabled', 'ready', 'active'];
+const PUBLISHER = String(ADS.publisherId ?? '').trim().replace(/^ca-/, '');
+const ADS_STATE = (() => {
+  const state = ADS.status ?? 'disabled';
+  if (!ADS_STATES.includes(state)) throw new Error(`site.config.mjs: ADS.status debe ser 'disabled', 'ready' o 'active' (está «${state}»).`);
+  if (state === 'disabled') return state;
+  if (!/^pub-\d{16}$/.test(PUBLISHER)) throw new Error(`site.config.mjs: ADS.status es '${state}' pero ADS.publisherId («${PUBLISHER}») no es válido. Debe ser «pub-» y 16 números, copiado de AdSense (Cuenta → Información de la cuenta).`);
+  if (state === 'active' && ADS.legalReviewed !== true) throw new Error("site.config.mjs: para pasar a 'active' revisa primero las secciones de anuncios de content/paginas/privacidad.html y cookies.html y pon ADS.legalReviewed en true.");
+  for (const [name, id] of Object.entries(ADS.slots ?? {})) if (id && !/^\d{6,20}$/.test(String(id))) throw new Error(`site.config.mjs: el bloque de anuncio «${name}» debe ser solo números (está «${id}»).`);
+  return state;
+})();
+/** ¿Se publican ads.txt y la etiqueta de verificación? (estados 'ready' y 'active'). */
+const adsVerified = () => ADS_STATE !== 'disabled';
+/** ¿Hay anuncios de verdad? (solo 'active'). */
+const adsActive = () => ADS_STATE === 'active';
+const AD_CLIENT = `ca-${PUBLISHER}`;
+/** Tipos de página donde se permite cargar AdSense. Las páginas legales, el contacto y el 404 NUNCA. */
+const adsAllowedOn = (kind) => adsActive() && ((kind === 'blog' && ADS.pages?.blog !== false) || (kind === 'home' && ADS.pages?.home === true));
+const adsenseMeta = () => (adsVerified() ? `<meta name="google-adsense-account" content="${AD_CLIENT}">` : '');
 const write = (rel, text) => { const file = join(ROOT, rel); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); };
 
 /** Lee un archivo con encabezado «---  clave: valor  ---» y el cuerpo en HTML. */
@@ -78,18 +100,20 @@ const pages = readdirSync(join(ROOT, 'content/paginas')).filter((f) => f.endsWit
 });
 
 // ───────────────────────────── piezas comunes ─────────────────────────────
-const PAGE_CONFIG = {
-  ads: adsReady() ? { client: `ca-${ADS.publisherId}` } : null,
+/** Configuración que lee site.js en cada página. «ads» existe en todo el sitio cuando hay anuncios (para que el aviso de
+ *  cookies sea el mismo en todas partes), pero «here» dice si ESTA página puede cargar AdSense. */
+const pageConfig = (kind) => ({
+  ads: adsActive() ? { client: AD_CLIENT, auto: ADS.autoAds === true, here: adsAllowedOn(kind) } : null,
   analytics: ANALYTICS.enabled === true,
   contactEndpoint: CONTACT.endpoint || '',
   searchIndex: '/blog/search-index.json',
-};
-const configBlock = `<script type="application/json" id="site-config">${JSON.stringify(PAGE_CONFIG)}</script>`;
+});
+const configBlock = (kind) => `<script type="application/json" id="site-config">${JSON.stringify(pageConfig(kind))}</script>`;
 
 const ORGANIZATION = { '@type': 'Organization', '@id': `${SITE.url}/#organizacion`, name: SITE.name, url: `${SITE.url}/`, logo: { '@type': 'ImageObject', url: abs(SITE.logo) } };
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(/</g, '\\u003c')}</script>`;
 
-function head({ title, description, path, type = 'website', noindex = false, extra = '', ld = [] }) {
+function head({ title, description, path, type = 'website', noindex = false, extra = '', ld = [], kind = 'other' }) {
   const url = abs(path);
   return `<!doctype html>
 <html lang="${SITE.lang}">
@@ -100,7 +124,8 @@ function head({ title, description, path, type = 'website', noindex = false, ext
   <meta name="description" content="${esc(description)}">
   ${noindex ? '<meta name="robots" content="noindex, follow">' : `<link rel="canonical" href="${url}">`}
   <meta name="theme-color" content="#0e121a">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark">${adsVerified() ? `
+  ${adsenseMeta()}` : ''}
   <meta property="og:site_name" content="${SITE.name}">
   <meta property="og:locale" content="${SITE.locale}">
   <meta property="og:type" content="${type}">
@@ -121,7 +146,7 @@ function head({ title, description, path, type = 'website', noindex = false, ext
   <link rel="stylesheet" href="/styles.css?v=${SITE.assetVersion}">
   <link rel="stylesheet" href="/site.css?v=${SITE.assetVersion}">
   <script src="/site.js?v=${SITE.assetVersion}" defer></script>
-  ${configBlock}
+  ${configBlock(kind)}
   ${ld.map(jsonLd).join('\n  ')}
 </head>`;
 }
@@ -192,12 +217,14 @@ function crumbs(items) {
 }
 
 /** Espacio para un anuncio: SOLO existe si AdSense está configurado; si no, no se escribe nada en la página. */
+// Solo en estado 'active', en páginas del blog y con el número del bloque puesto en site.config.mjs. Empieza oculto:
+// site.js lo muestra (con su alto reservado) solo si la persona aceptó la publicidad, y lo quita si Google no lo llena.
 function adSlot(name) {
-  const slot = ADS.slots?.[name];
-  if (!adsReady() || !/^\d{6,20}$/.test(slot ?? '')) return '';
+  const slot = String(ADS.slots?.[name] ?? '');
+  if (!adsAllowedOn('blog') || !slot) return '';
   return `<aside class="ad" data-ad="${name}" aria-label="Publicidad" hidden>
       <p class="ad__label">Publicidad</p>
-      <ins class="adsbygoogle ad__unit" data-ad-client="ca-${ADS.publisherId}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <ins class="adsbygoogle ad__unit" data-ad-client="${AD_CLIENT}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>
     </aside>`;
 }
 
@@ -266,7 +293,7 @@ for (let page = 1; page <= listPages; page += 1) {
   const bc = crumbs([{ name: 'Inicio', path: '/' }, { name: 'Blog', path: '/blog' }, ...(page > 1 ? [{ name: `Página ${page}`, path }] : [])]);
   const title = page === 1 ? 'Blog de ACCONTROL: finanzas, emprendimiento y negocios' : `Blog de ACCONTROL · página ${page}`;
   const blogLd = { '@type': 'Blog', '@id': `${SITE.url}/blog#blog`, name: 'Blog de ACCONTROL', url: abs('/blog'), inLanguage: SITE.lang, description: BLOG_DESC, publisher: { '@id': ORGANIZATION['@id'] } };
-  const html = `${head({ title, description: page === 1 ? BLOG_DESC : `${BLOG_DESC} Página ${page}.`, path, ld: [ORGANIZATION, blogLd, bc.ld] })}
+  const html = `${head({ title, description: page === 1 ? BLOG_DESC : `${BLOG_DESC} Página ${page}.`, path, kind: 'blog', ld: [ORGANIZATION, blogLd, bc.ld] })}
 ${header('blog')}
   <main id="contenido" class="blog">
     ${bc.html}
@@ -310,7 +337,7 @@ for (const cat of CATEGORIES) {
     const items = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const bc = crumbs([{ name: 'Inicio', path: '/' }, { name: 'Blog', path: '/blog' }, { name: cat.name, path: base }]);
     const empty = list.length === 0;
-    const html = `${head({ title: `${cat.name} · Blog de ACCONTROL`, description: `${cat.description} Artículos del blog de ACCONTROL.`, path, noindex: empty, ld: [bc.ld] })}
+    const html = `${head({ title: `${cat.name} · Blog de ACCONTROL`, description: `${cat.description} Artículos del blog de ACCONTROL.`, path, noindex: empty, kind: 'blog', ld: [bc.ld] })}
 ${header('blog')}
   <main id="contenido" class="blog tone-${cat.tone}">
     ${bc.html}
@@ -369,7 +396,7 @@ for (const post of posts) {
   const shareUrl = encodeURIComponent(abs(post.url));
   const shareText = encodeURIComponent(post.title);
   const html = `${head({
-    title: `${post.title} | Blog de ACCONTROL`, description: post.description, path: post.url, type: 'article',
+    title: `${post.title} | Blog de ACCONTROL`, description: post.description, path: post.url, type: 'article', kind: 'blog',
     extra: `<meta property="article:published_time" content="${post.date}">\n  <meta property="article:modified_time" content="${post.updated}">\n  <meta property="article:section" content="${esc(cat.name)}">`,
     ld: [ORGANIZATION, ld, bc.ld, ...(videoLd ? [videoLd] : [])],
   })}
@@ -409,13 +436,13 @@ ${header('blog')}
       </footer>
     </article>
     ${adSlot('article-end')}
-    ${promo}
     <section class="related" aria-labelledby="rel-t">
       <h2 class="shelf__t" id="rel-t">Artículos relacionados</h2>
       <div class="grid">
         ${related.map((p) => card(p)).join('\n        ')}
       </div>
     </section>
+    ${promo}
   </main>
   ${footer}`;
   write(`blog/${post.slug}.html`, html);
@@ -495,8 +522,9 @@ Disallow: /blog/search-index.json
 
 Sitemap: ${abs('/sitemap.xml')}
 `);
-if (adsReady()) {
-  write('ads.txt', `google.com, ${ADS.publisherId}, DIRECT, f08c47fec0942fa0\n`);
+// ads.txt: SOLO con un identificador real (estados 'ready' y 'active'). Nunca se publica uno de ejemplo.
+if (adsVerified()) {
+  write('ads.txt', `google.com, ${PUBLISHER}, DIRECT, f08c47fec0942fa0\n`);
 } else if (existsSync(join(ROOT, 'ads.txt'))) {
   rmSync(join(ROOT, 'ads.txt'));
 }
@@ -505,8 +533,10 @@ if (adsReady()) {
 const indexFile = join(ROOT, 'index.html');
 const index = readFileSync(indexFile, 'utf8');
 const marked = /<!-- site-config:start -->[\s\S]*?<!-- site-config:end -->/;
-if (marked.test(index)) {
-  writeFileSync(indexFile, index.replace(marked, `<!-- site-config:start -->${configBlock}<!-- site-config:end -->`));
-}
+const metaMarked = /<!-- adsense-meta:start -->[\s\S]*?<!-- adsense-meta:end -->/;
+if (!marked.test(index) || !metaMarked.test(index)) throw new Error('index.html: faltan las marcas site-config o adsense-meta.');
+writeFileSync(indexFile, index
+  .replace(marked, `<!-- site-config:start -->${configBlock('home')}<!-- site-config:end -->`)
+  .replace(metaMarked, `<!-- adsense-meta:start -->${adsenseMeta()}<!-- adsense-meta:end -->`));
 
-console.log(`Listo: ${posts.length} artículos, ${pages.length} páginas, ${urls.length} direcciones en sitemap.xml${adsReady() ? ', ads.txt creado' : ' (anuncios apagados: sin ads.txt)'}.`);
+console.log(`Listo: ${posts.length} artículos, ${pages.length} páginas, ${urls.length} direcciones en sitemap.xml${{ disabled: ' · AdSense: DISABLED (sin código de Google ni ads.txt)', ready: ' · AdSense: READY (ads.txt y etiqueta de verificación, sin anuncios)', active: ` · AdSense: ACTIVE (anuncios en ${[ADS.pages?.blog !== false && 'blog', ADS.pages?.home === true && 'portada'].filter(Boolean).join(' y ') || 'ninguna página'}${ADS.autoAds ? ', automáticos permitidos' : ''})` }[ADS_STATE]}.`);
